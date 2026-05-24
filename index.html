@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>二阶齐次方程 - 自由振动演示</title>
+    <style>
+        :root {
+            --bg: #1a1d23;
+            --panel-bg: #21252b;
+            --text: #c8ccd4;
+            --accent: #4da6ff;
+            --accent2: #ff6b6b;
+            --gold: #e2b04a;
+            --slider-track: #3a3f4b;
+            --border: #333842;
+            --card-bg: #282c34;
+            --success: #5cb878;
+            --warning: #e2b04a;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+            color: var(--text);
+            user-select: none;
+        }
+        .main-container {
+            display: flex;
+            gap: 16px;
+            width: 100%;
+            max-width: 1200px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .view-panel {
+            background: var(--panel-bg);
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            padding: 12px;
+            flex: 1 1 700px;
+            min-width: 600px;
+            max-width: 850px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+        }
+        .panel-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #8899aa;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 6px;
+            padding-left: 4px;
+        }
+        canvas {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            background: #1a1e24;
+            border: 1px solid #2a2f38;
+        }
+        .right-column {
+            flex: 0 0 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 280px;
+        }
+        .control-panel {
+            background: var(--panel-bg);
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            padding: 16px 18px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+        }
+        .control-panel h3 {
+            font-size: 14px;
+            font-weight: 700;
+            color: #8899aa;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+        .slider-group {
+            margin-bottom: 14px;
+        }
+        .slider-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 500;
+            color: #bcc4d0;
+            margin-bottom: 5px;
+        }
+        .param-value {
+            background: var(--card-bg);
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent);
+            min-width: 60px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .slider-group.damping .param-value { color: var(--accent2); }
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 7px;
+            border-radius: 4px;
+            background: var(--slider-track);
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid var(--accent);
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+        input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
+        .slider-group.damping input[type="range"]::-webkit-slider-thumb { border-color: var(--accent2); }
+
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .preset-btn {
+            flex: 1;
+            min-width: 70px;
+            padding: 8px 12px;
+            border-radius: 20px;
+            border: 2px solid var(--border);
+            background: var(--card-bg);
+            color: #c8ccd4;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .preset-btn:hover { border-color: #667; background: #333a44; color: #fff; }
+        .preset-btn.active { border-color: var(--accent); background: #1e3040; color: var(--accent); }
+
+        .equation-box {
+            background: #1a1e24;
+            border-radius: 10px;
+            padding: 10px;
+            border: 1px solid #2a2f38;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+            margin-top: 10px;
+            color: #e0e0e0;
+        }
+        .equation-box .hparam { color: #4da6ff; }
+        .equation-box .hvar { color: #ffba5a; }
+
+        .info-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #8899aa;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .info-row span { background: var(--card-bg); padding: 3px 10px; border-radius: 10px; border: 1px solid var(--border); }
+        .btn-row { display: flex; gap: 8px; margin-top: 10px; justify-content: center; }
+        .btn-row button {
+            padding: 7px 16px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: #c8ccd4;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .btn-row button:hover { background: #333a44; color: #fff; }
+
+        @media (max-width: 1000px) {
+            .main-container { flex-direction: column; align-items: center; }
+            .view-panel { flex: 1 1 auto; min-width: auto; width: 100%; }
+            .right-column { width: 100%; max-width: 500px; }
+        }
+    </style>
+</head>
+<body>
+<div class="main-container">
+    <!-- 左侧动画视图 -->
+    <div class="view-panel">
+        <div class="panel-title">🔧 自由振动 — 仅由初始位移引起（无路面激励）</div>
+        <canvas id="mainCanvas" width="800" height="420"></canvas>
+        <div class="info-row">
+            <span>阻尼比 ζ = <strong id="zetaDisp">0.20</strong></span>
+            <span>固有频率 ωₙ = <strong id="omegaDisp">10.0</strong> rad/s</span>
+            <span>状态：<strong id="dampState">欠阻尼</strong></span>
+        </div>
+    </div>
+
+    <!-- 右侧控制 -->
+    <div class="right-column">
+        <div class="control-panel">
+            <h3>🎛️ 系统参数</h3>
+            <div class="slider-group">
+                <label><span>⚖️ 质量 m</span><span class="param-value" id="mVal">100 kg</span></label>
+                <input type="range" id="mSlider" min="30" max="500" value="100" step="5">
+            </div>
+            <div class="slider-group">
+                <label><span>🪨 弹簧刚度 k</span><span class="param-value" id="kVal">10000 N/m</span></label>
+                <input type="range" id="kSlider" min="2000" max="30000" value="10000" step="100">
+            </div>
+            <div class="slider-group damping">
+                <label><span>🛢️ 阻尼系数 c</span><span class="param-value" id="cVal">400 N·s/m</span></label>
+                <input type="range" id="cSlider" min="0" max="10000" value="400" step="10">
+            </div>
+            <div class="slider-group">
+                <label><span>📏 初始位移 x₀</span><span class="param-value" id="x0Val">40 mm</span></label>
+                <input type="range" id="x0Slider" min="10" max="80" value="40" step="1">
+            </div>
+            <div class="preset-buttons">
+                <button class="preset-btn active" id="btnUnder">欠阻尼</button>
+                <button class="preset-btn" id="btnCritical">临界阻尼</button>
+                <button class="preset-btn" id="btnOver">过阻尼</button>
+            </div>
+            <div class="equation-box">
+                <span class="hparam" id="eqM">100</span>ẍ +
+                <span class="hparam" id="eqC" style="color:#ff6b6b;">400</span>ẋ +
+                <span class="hparam" id="eqK">10000</span>x = <strong>0</strong>
+            </div>
+            <div class="btn-row">
+                <button id="btnReset">🔄 复位释放</button>
+                <button id="btnPause">⏯️ 暂停</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // DOM
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const mSlider = document.getElementById('mSlider');
+        const kSlider = document.getElementById('kSlider');
+        const cSlider = document.getElementById('cSlider');
+        const x0Slider = document.getElementById('x0Slider');
+        const mVal = document.getElementById('mVal');
+        const kVal = document.getElementById('kVal');
+        const cVal = document.getElementById('cVal');
+        const x0Val = document.getElementById('x0Val');
+        const zetaDisp = document.getElementById('zetaDisp');
+        const omegaDisp = document.getElementById('omegaDisp');
+        const dampState = document.getElementById('dampState');
+        const eqM = document.getElementById('eqM');
+        const eqC = document.getElementById('eqC');
+        const eqK = document.getElementById('eqK');
+        const btnUnder = document.getElementById('btnUnder');
+        const btnCritical = document.getElementById('btnCritical');
+        const btnOver = document.getElementById('btnOver');
+        const btnReset = document.getElementById('btnReset');
+        const btnPause = document.getElementById('btnPause');
+
+        // 参数
+        let m = 100, k = 10000, c = 400;
+        let x0_mm = 40;  // 初始位移（毫米）
+        let paused = false;
+
+        // 状态变量
+        let x = 0;      // 位移 (m)
+        let v = 0;      // 速度 (m/s)
+        let simTime = 0;
+        let lastTime = null;
+
+        // 历史记录
+        const maxHist = 500;
+        let history = [];
+
+        // 像素比例
+        const PX_PER_METER = 1000;
+
+        function readParams() {
+            m = parseFloat(mSlider.value);
+            k = parseFloat(kSlider.value);
+            c = parseFloat(cSlider.value);
+            x0_mm = parseFloat(x0Slider.value);
+            mVal.textContent = m + ' kg';
+            kVal.textContent = k + ' N/m';
+            cVal.textContent = c + ' N·s/m';
+            x0Val.textContent = x0_mm + ' mm';
+            eqM.textContent = m;
+            eqC.textContent = c;
+            eqK.textContent = k;
+            updateIndicators();
+        }
+
+        function getZeta() {
+            return c / (2 * Math.sqrt(Math.max(m * k, 0.001)));
+        }
+        function getOmegaN() {
+            return Math.sqrt(Math.max(k / m, 0.001));
+        }
+
+        function updateIndicators() {
+            const z = getZeta();
+            const wn = getOmegaN();
+            zetaDisp.textContent = z.toFixed(3);
+            omegaDisp.textContent = wn.toFixed(2);
+            if (z < 0.999) dampState.textContent = '欠阻尼';
+            else if (z < 1.001) dampState.textContent = '临界阻尼';
+            else dampState.textContent = '过阻尼';
+        }
+
+        function resetSim() {
+            x = x0_mm / 1000;  // 转换为米
+            v = 0;
+            simTime = 0;
+            lastTime = null;
+            history = [];
+            updateIndicators();
+        }
+
+        // 导数：m x'' + c x' + k x = 0  => x'' = -(c/m) x' - (k/m) x
+        function derivatives(xVal, vVal) {
+            const dx = vVal;
+            const dv = -(c / m) * vVal - (k / m) * xVal;
+            return { dx, dv };
+        }
+
+        function rk4Step(dt) {
+            const d1 = derivatives(x, v);
+            const k1x = d1.dx, k1v = d1.dv;
+            const d2 = derivatives(x + 0.5*dt*k1x, v + 0.5*dt*k1v);
+            const k2x = d2.dx, k2v = d2.dv;
+            const d3 = derivatives(x + 0.5*dt*k2x, v + 0.5*dt*k2v);
+            const k3x = d3.dx, k3v = d3.dv;
+            const d4 = derivatives(x + dt*k3x, v + dt*k3v);
+            const k4x = d4.dx, k4v = d4.dv;
+            x += (dt/6)*(k1x + 2*k2x + 2*k3x + k4x);
+            v += (dt/6)*(k1v + 2*k2v + 2*k3v + k4v);
+        }
+
+        function update(dt) {
+            if (paused) return;
+            const maxDt = 0.02;
+            let remaining = dt;
+            while (remaining > 0) {
+                const step = Math.min(remaining, maxDt);
+                rk4Step(step);
+                simTime += step;
+                remaining -= step;
+            }
+            history.push({ t: simTime, x: x });
+            if (history.length > maxHist) history.shift();
+        }
+
+        // 绘制
+        function draw() {
+            const W = canvas.width, H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            // 网格
+            ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+            ctx.lineWidth = 1;
+            for (let gx = 0; gx < W; gx += 40) { ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,H); ctx.stroke(); }
+            for (let gy = 0; gy < H; gy += 40) { ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+
+            const groundY = 340;
+            const wheelX = 260;
+            const wheelR = 38;
+            const bodyW = 160, bodyH = 45;
+            const bodyEqY = 130;  // 平衡时车身底部Y坐标
+            const wheelEqY = groundY - wheelR;
+
+            // 车身位移（像素）
+            const xPx = x * PX_PER_METER;
+            const bodyBottomY = bodyEqY - xPx;
+            const bodyTopY = bodyBottomY - bodyH;
+            const wheelY = wheelEqY + xPx;  // 车轮随车身移动（无路面激励，车轮与车身刚性连接简化）
+
+            // 路面（平坦）
+            ctx.fillStyle = '#3d3d3d';
+            ctx.fillRect(0, groundY, W, 60);
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(W, groundY);
+            ctx.stroke();
+
+            // 车轮
+            ctx.beginPath();
+            ctx.arc(wheelX, wheelY, wheelR, 0, Math.PI*2);
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fill();
+            ctx.strokeStyle = '#444';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = '#666';
+            ctx.beginPath(); ctx.arc(wheelX, wheelY, 10, 0, Math.PI*2); ctx.fill();
+
+            // 弹簧（连接车身底部与车轮顶部）
+            const springTop = bodyBottomY;
+            const springBottom = wheelY - wheelR;
+            const springX = wheelX - 35;
+            const coils = 8;
+            ctx.beginPath();
+            ctx.moveTo(springX, springTop);
+            for (let i = 0; i <= coils*2; i++) {
+                const t = i/(coils*2);
+                const sy = springTop + t*(springBottom - springTop);
+                const sx = springX + (i%2===0 ? -14 : 14) * Math.min(1, (springBottom-springTop)/35);
+                ctx.lineTo(sx, sy);
+            }
+            ctx.strokeStyle = '#b0b8c0';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 阻尼器（简化活塞）
+            const dampX = wheelX + 45;
+            const dampTop = bodyBottomY + 5;
+            const dampBottom = wheelY - 5;
+            const bodyLen = (dampBottom - dampTop)*0.5;
+            ctx.fillStyle = '#e85d3a';
+            ctx.fillRect(dampX-6, dampTop, 12, bodyLen);
+            ctx.fillStyle = '#ccc';
+            ctx.fillRect(dampX-2, dampTop+bodyLen, 4, dampBottom-dampTop-bodyLen);
+
+            // 车身
+            const bodyX = wheelX - bodyW/2;
+            const grad = ctx.createLinearGradient(bodyX, bodyTopY, bodyX, bodyBottomY);
+            grad.addColorStop(0, '#5a6c7d');
+            grad.addColorStop(1, '#2a3845');
+            ctx.fillStyle = grad;
+            ctx.fillRect(bodyX, bodyTopY, bodyW, bodyH);
+            ctx.strokeStyle = '#667a8c';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(bodyX, bodyTopY, bodyW, bodyH);
+
+            // 平衡位置参考
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+            ctx.setLineDash([6, 8]);
+            ctx.beginPath();
+            ctx.moveTo(30, bodyEqY);
+            ctx.lineTo(W-30, bodyEqY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.font = '10px sans-serif';
+            ctx.fillText('平衡位置', 35, bodyEqY-6);
+
+            // 位移标注
+            if (Math.abs(xPx) > 2) {
+                ctx.strokeStyle = '#4da6ff';
+                ctx.setLineDash([3,3]);
+                ctx.beginPath();
+                ctx.moveTo(W-140, bodyEqY);
+                ctx.lineTo(W-140, bodyBottomY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#4da6ff';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText('x='+(x*1000).toFixed(1)+'mm', W-130, (bodyEqY+bodyBottomY)/2+4);
+            }
+
+            // 右侧小图：时间历程曲线
+            const chartX = 580, chartY = 50, chartW = 200, chartH = 130;
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillRect(chartX, chartY, chartW, chartH);
+            ctx.strokeStyle = '#444';
+            ctx.strokeRect(chartX, chartY, chartW, chartH);
+            ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+            ctx.beginPath();
+            ctx.moveTo(chartX, chartY+chartH/2);
+            ctx.lineTo(chartX+chartW, chartY+chartH/2);
+            ctx.stroke();
+            if (history.length > 1) {
+                const tMax = Math.max(history[history.length-1].t, 5);
+                ctx.beginPath();
+                ctx.strokeStyle = '#4da6ff';
+                ctx.lineWidth = 1.5;
+                let first = true;
+                for (let i = 0; i < history.length; i++) {
+                    const pt = history[i];
+                    const sx = chartX + (pt.t / tMax) * chartW;
+                    const sy = chartY + chartH/2 - (pt.x * 1000) / 80 * (chartH/2);
+                    if (sx > chartX+chartW) break;
+                    if (first) { ctx.moveTo(sx, sy); first = false; }
+                    else ctx.lineTo(sx, sy);
+                }
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#fff';
+            ctx.font = '10px sans-serif';
+            ctx.fillText('位移曲线', chartX+10, chartY+15);
+            ctx.fillText('时间', chartX+chartW-25, chartY+chartH-5);
+        }
+
+        function loop(ts) {
+            if (lastTime === null) lastTime = ts;
+            let dt = (ts - lastTime)/1000;
+            if (dt <= 0) dt = 0.016;
+            if (dt > 0.1) dt = 0.1;
+            lastTime = ts;
+
+            update(dt);
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // 事件
+        mSlider.addEventListener('input', readParams);
+        kSlider.addEventListener('input', readParams);
+        cSlider.addEventListener('input', readParams);
+        x0Slider.addEventListener('input', () => { readParams(); resetSim(); });
+
+        btnUnder.addEventListener('click', () => {
+            mSlider.value = 100; kSlider.value = 10000; cSlider.value = 400; x0Slider.value = 40;
+            readParams(); resetSim();
+            btnUnder.classList.add('active'); btnCritical.classList.remove('active'); btnOver.classList.remove('active');
+        });
+        btnCritical.addEventListener('click', () => {
+            mSlider.value = 100; kSlider.value = 10000;
+            const cCrit = 2 * Math.sqrt(100 * 10000); // 2000
+            cSlider.value = Math.round(cCrit);
+            x0Slider.value = 40;
+            readParams(); resetSim();
+            btnCritical.classList.add('active'); btnUnder.classList.remove('active'); btnOver.classList.remove('active');
+        });
+        btnOver.addEventListener('click', () => {
+            mSlider.value = 100; kSlider.value = 10000; cSlider.value = 4000; x0Slider.value = 40;
+            readParams(); resetSim();
+            btnOver.classList.add('active'); btnUnder.classList.remove('active'); btnCritical.classList.remove('active');
+        });
+
+        btnReset.addEventListener('click', resetSim);
+        btnPause.addEventListener('click', () => {
+            paused = !paused;
+            btnPause.textContent = paused ? '▶️ 播放' : '⏯️ 暂停';
+            if (!paused) lastTime = null;
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ') { e.preventDefault(); btnPause.click(); }
+            if (e.key === 'r') resetSim();
+        });
+
+        // 初始化
+        readParams();
+        resetSim();
+        requestAnimationFrame(loop);
+    })();
+</script>
+</body>
+</html>
